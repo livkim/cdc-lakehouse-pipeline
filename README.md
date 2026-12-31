@@ -1,5 +1,7 @@
 # CDC-to-Lakehouse Migration Pipeline
 
+[![CI](https://github.com/livkim/cdc-lakehouse-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/livkim/cdc-lakehouse-pipeline/actions/workflows/ci.yml)
+
 Production-style, multi-tenant **Change Data Capture (CDC) → Lakehouse → Dimensional Mart** pipeline built with **PostgreSQL (logical replication), Debezium, Kafka (Redpanda), PySpark, Apache Iceberg, LocalStack (S3), dbt, Apache Airflow, and GitHub Actions**.
 
 Designed around a synthetic multi-tenant healthcare encounters & billing workload to demonstrate **idempotent CDC ingestion, PII/PHI tokenization, out-of-order deduplication, SCD Type 2 history, automated data-quality gates, and reconciliation**.
@@ -72,9 +74,35 @@ curl -X POST http://localhost:8083/connectors `
 # 3. Generate live synthetic OLTP inserts/updates/deletes into Postgres
 python -m cdc_lakehouse.generator --mode postgres --events 100
 
-# 4. Inspect live CDC events in Redpanda Console: http://localhost:8080
-# 5. Inspect LocalStack S3 health/buckets: http://localhost:4566/_localstack/health
-# 6. Trigger the Airflow DAG: http://localhost:8081 (admin / admin)
+# 4. Run PySpark CDC-to-Iceberg merge into LocalStack S3
+docker exec cdc-spark /opt/spark/bin/spark-submit `
+  --packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.6.1,org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.apache.hadoop:hadoop-aws:3.3.4 `
+  /opt/spark-jobs/cdc_to_iceberg.py
+
+# 5. Build Gold marts and run dbt data quality tests
+docker exec cdc-dbt dbt build --profiles-dir .
+
+# 6. Inspect UIs:
+#    - Redpanda Console (live Kafka CDC topics): http://localhost:8080
+#    - Apache Airflow (DAG graph & runs):        http://localhost:8081
+#    - LocalStack S3 health:                     http://localhost:4566/_localstack/health
+```
+
+## Verified End-to-End Output
+
+```text
+# Apache Iceberg Silver Table on S3 (partitioned by tenant_id)
+warehouse/silver/claims/data/tenant_id=clinic_central/...parquet
+warehouse/silver/claims/data/tenant_id=clinic_east/...parquet
+warehouse/silver/claims/data/tenant_id=clinic_west/...parquet
+warehouse/silver/claims/metadata/v2.metadata.json
+
+# dbt build (DuckDB reading directly from S3 via httpfs)
+Done. PASS=12 WARN=0 ERROR=0 SKIP=0 TOTAL=12
+
+# OLTP vs. Gold Mart Reconciliation
+PostgreSQL active claims: 23 claims | 342,500 cents
+dbt Gold mart claims:     23 claims | 342,500 cents (exact match)
 ```
 
 ## Key Engineering Design Decisions
