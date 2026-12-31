@@ -13,8 +13,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from cdc_lakehouse.generator import generate_synthetic_cdc_events  # noqa: E402
-from cdc_lakehouse.transforms import (  # noqa: E402
+from cdc_lakehouse.generator import generate_synthetic_cdc_events
+from cdc_lakehouse.transforms import (
     deduplicate_cdc_events,
     mask_pii_record,
     parse_debezium_envelope,

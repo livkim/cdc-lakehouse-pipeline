@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 PII_FIELDS = frozenset({"full_name", "email", "phone", "health_card_number", "date_of_birth"})
 
@@ -88,7 +89,7 @@ def parse_debezium_envelope(
     """
     body = envelope.get("payload", envelope)
     if not isinstance(body, Mapping):
-        raise ValueError("Invalid Debezium envelope: payload must be a mapping")
+        raise TypeError("Invalid Debezium envelope: payload must be a mapping")
 
     op = body.get("op")
     if op not in {"c", "u", "d", "r"}:
@@ -102,7 +103,7 @@ def parse_debezium_envelope(
     is_deleted = op == "d"
     raw_record = body.get("before") if is_deleted else body.get("after")
     if not isinstance(raw_record, Mapping):
-        raise ValueError(f"Missing {'before' if is_deleted else 'after'} record for op={op!r}")
+        raise TypeError(f"Missing {'before' if is_deleted else 'after'} record for op={op!r}")
 
     if "tenant_id" not in raw_record or id_field not in raw_record:
         raise ValueError(f"Record must include 'tenant_id' and {id_field!r}")
