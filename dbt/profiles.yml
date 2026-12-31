@@ -1,0 +1,26 @@
+cdc_lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "./lakehouse_dev.duckdb"
+      threads: 4
+      extensions:
+        - httpfs
+      settings:
+        s3_region: "us-east-1"
+        s3_endpoint: "localstack:4566"
+        s3_access_key_id: "test"
+        s3_secret_access_key: "test"
+        s3_use_ssl: false
+        s3_url_style: "path"
+    # Uncomment and supply env vars to run the same models against Snowflake:
+    # snowflake:
+    #   type: snowflake
+    #   account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+    #   user: "{{ env_var('SNOWFLAKE_USER') }}"
+    #   password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+    #   role: "{{ env_var('SNOWFLAKE_ROLE', 'TRANSFORMER') }}"
+    #   warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
+    #   database: "{{ env_var('SNOWFLAKE_DATABASE', 'LAKEHOUSE') }}"
+    #   schema: gold

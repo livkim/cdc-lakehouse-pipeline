@@ -1,0 +1,44 @@
+version: 2
+
+sources:
+  - name: silver
+    description: "Iceberg Silver layer populated by PySpark CDC MERGE job"
+    tables:
+      - name: claims
+        description: "Deduplicated, PII-tokenized multi-tenant clinical claims"
+
+models:
+  - name: stg_claims
+    description: "Active (non-deleted) staged clinical claims with tokenized patient identifiers"
+    columns:
+      - name: claim_id
+        data_tests:
+          - not_null
+          - unique
+      - name: tenant_id
+        data_tests:
+          - not_null
+      - name: patient_token
+        data_tests:
+          - not_null
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ["submitted", "adjudicated", "paid", "denied"]
+      - name: amount_cents
+        data_tests:
+          - not_null
+
+  - name: fct_daily_tenant_claims
+    description: "Gold-layer multi-tenant claims summary mart"
+    columns:
+      - name: tenant_id
+        data_tests:
+          - not_null
+      - name: claim_count
+        data_tests:
+          - not_null
+      - name: total_amount_cents
+        data_tests:
+          - not_null

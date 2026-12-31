@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cdc-lakehouse"
+version = "0.1.0"
+description = "Multi-tenant Real-Time CDC-to-Lakehouse Pipeline (Postgres, Debezium, Kafka, PySpark, Iceberg, dbt, Airflow)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "psycopg[binary]>=3.2",
+]
+dbt = [
+    "dbt-core>=1.8",
+    "dbt-duckdb>=1.8",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
